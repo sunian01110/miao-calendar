@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>喵的经期日历</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icon.png">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  /* ===== 三套主题变量（奶黄默认 / 淡蓝 / 奶粉）===== */
+  :root {
+    --g1:#fff6dd; --g2:#ffefc7; --g3:#fff9ec;
+    --phone:#fffdf6; --main:#6b5436; --mid:#7a5c28; --sub:#a88a52; --note:#b3965f; --week:#a88a45;
+    --acct:#a87b0f; --soft:#fff3d1; --soft2:#ffedc4; --accent:#e0a812; --dash:#c99420;
+    --p1:#ffd76e; --p2:#ffe6a3; --ptext:#8a6a1f;
+    --btn1:#ffcf4d; --btn2:#ffe08a; --btntext:#7a5c10; --statv:#e0a30a;
+    --chipbg:#f0d89a; --chiptext:#8a6a28;
+    --togbg:#fff6e3; --togbd:#ecc67e; --togtext:#c96f12;
+    --cardbd:#eeda9e;
+    --sh1:rgba(240,180,60,.28); --sh2:rgba(240,180,60,.14); --sh3:rgba(240,180,60,.1); --sh4:rgba(240,160,60,.4);
+  }
+  body[data-theme="blue"] {
+    --g1:#e8f4ff; --g2:#d6eaff; --g3:#f0f8ff;
+    --phone:#f6fbff; --main:#3d5a73; --mid:#4f7392; --sub:#7f9ab0; --note:#8fa9bd; --week:#8fb3cc;
+    --acct:#3a7ca8; --soft:#e3f0fb; --soft2:#d3e7f7; --accent:#5aa9e6; --dash:#7fb8ec;
+    --p1:#8fc1f0; --p2:#b3d6f7; --ptext:#24507a;
+    --btn1:#6fb3ec; --btn2:#9fcdf5; --btntext:#fff; --statv:#4a90d9;
+    --chipbg:#d8eafa; --chiptext:#5b82a3;
+    --togbg:#e8f3fd; --togbd:#c4e0f5; --togtext:#3a7ca8;
+    --cardbd:#dbeaf7;
+    --sh1:rgba(90,169,230,.28); --sh2:rgba(90,169,230,.14); --sh3:rgba(90,169,230,.1); --sh4:rgba(90,169,230,.4);
+  }
+  body[data-theme="pink"] {
+    --g1:#ffeef4; --g2:#ffd9e6; --g3:#fff5f8;
+    --phone:#fffafc; --main:#5b4a52; --mid:#8a5a68; --sub:#b08a97; --note:#c9a5b0; --week:#c49aa8;
+    --acct:#d96a8b; --soft:#fff0f5; --soft2:#ffe3ec; --accent:#ff8fab; --dash:#ffb3c7;
+    --p1:#ffc2d4; --p2:#ffd9e6; --ptext:#8a3b52;
+    --btn1:#ff8fab; --btn2:#ffb3c7; --btntext:#fff; --statv:#ff6b8f;
+    --chipbg:#ffe3ec; --chiptext:#a0677a;
+    --togbg:#fff0f5; --togbd:#ffd1e0; --togtext:#e05a82;
+    --cardbd:#ffe9f0;
+    --sh1:rgba(255,143,171,.25); --sh2:rgba(255,143,171,.12); --sh3:rgba(255,143,171,.1); --sh4:rgba(255,143,171,.4);
+  }
+
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, var(--g1) 0%, var(--g2) 50%, var(--g3) 100%);
+    min-height: 100vh; display: flex; justify-content: center; align-items: center;
+  }
+  .phone {
+    width: 100%; max-width: 430px; height: 100vh; max-height: 900px;
+    background: var(--phone); position: relative; overflow: hidden;
+  }
+  @media (min-width: 500px) {
+    .phone {
+      height: 90vh; border-radius: 36px;
+      box-shadow: 0 20px 60px var(--sh1); border: 8px solid #fff;
+    }
+  }
+  .view { display: none; flex-direction: column; height: 100%; overflow-y: auto; }
+  .view.active { display: flex; }
+
+  .float { position: fixed; font-size: 22px; opacity: .35; pointer-events: none; animation: floaty 6s ease-in-out infinite; z-index: 0; }
+  @keyframes floaty { 0%,100% { transform: translateY(0);} 50% { transform: translateY(-14px);} }
+
+  /* ===== 星星人（原创小元素）===== */
+  .star-man { position: relative; width: 58px; height: 66px; flex-shrink: 0; }
+  .star-body {
+    width: 58px; height: 56px; position: relative;
+    background: linear-gradient(135deg, #ffd93d, #ffb830);
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+    animation: wobble 3s ease-in-out infinite;
+  }
+  @keyframes wobble { 0%,100% { transform: rotate(-4deg);} 50% { transform: rotate(4deg);} }
+  .star-eye { position: absolute; top: 42%; width: 5px; height: 7px; border-radius: 50%; background: #6b4a1f; }
+  .star-eye.l { left: 40%; } .star-eye.r { right: 40%; }
+  .star-mouth {
+    position: absolute; top: 52%; left: 50%; transform: translateX(-50%);
+    width: 9px; height: 5px; border: 1.8px solid #6b4a1f; border-top: none;
+    border-radius: 0 0 8px 8px;
+  }
+  .star-cheek { position: absolute; top: 49%; width: 7px; height: 4px; border-radius: 50%; background: #ff9d76; opacity: .7; }
+  .star-cheek.l { left: 28%; } .star-cheek.r { right: 28%; }
+  .star-leg { position: absolute; bottom: 0; width: 6px; height: 10px; border-radius: 3px; background: var(--accent); }
+  .star-leg.l { left: 20px; } .star-leg.r { right: 20px; }
+
+  /* ===== 顶部（可改标题）===== */
+  .top { padding: 20px 18px 6px; display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
+  .title-wrap { flex: 1; min-width: 0; }
+  .title-line { display: flex; align-items: center; gap: 6px; }
+  .top h1 {
+    font-size: 21px; color: var(--main); cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .edit-ic { font-size: 13px; cursor: pointer; opacity: .7; flex-shrink: 0; }
+  #titleInput {
+    display: none; font-size: 19px; font-weight: 800; color: var(--main);
+    border: 2px solid #ffd93d; border-radius: 12px; padding: 3px 10px;
+    background: #fff; outline: none; width: 100%;
+  }
+  .top p { font-size: 11px; color: var(--sub); margin-top: 4px; }
+
+  /* ===== 月份切换 ===== */
+  .month-nav {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 20px 4px; position: relative; z-index: 1;
+  }
+  .month-nav .arrow {
+    width: 34px; height: 34px; border-radius: 50%; border: none;
+    background: var(--soft2); color: var(--acct); font-size: 18px; cursor: pointer;
+  }
+  .month-nav .label {
+    font-size: 16px; font-weight: 700; color: var(--mid); cursor: pointer;
+    background: var(--soft); padding: 6px 16px; border-radius: 16px;
+    border: 1.5px dashed var(--dash);
+  }
+
+  /* ===== 日历 ===== */
+  .calendar { padding: 8px 14px 4px; position: relative; z-index: 1; }
+  .weekdays, .days { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .weekdays span { text-align: center; font-size: 11px; color: var(--week); padding: 6px 0; font-weight: 600; }
+  .day {
+    aspect-ratio: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; position: relative;
+    font-size: 14px; color: var(--mid); border-radius: 14px; cursor: pointer;
+  }
+  .day.empty { cursor: default; }
+  .day:not(.empty):active { background: var(--soft); }
+  .day.today .num {
+    background: #fff; border: 2px solid var(--accent); border-radius: 50%;
+    width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+  }
+  .day.period { background: linear-gradient(135deg, var(--p1), var(--p2)); color: var(--ptext); font-weight: 700; }
+  .day.period .dot { font-size: 9px; line-height: 1; }
+  .day.predicted {
+    background: repeating-linear-gradient(45deg, #fff, #fff 4px, var(--soft) 4px, var(--soft) 8px);
+    border: 1.5px dashed var(--dash); color: var(--acct);
+  }
+
+  .legend {
+    display: flex; justify-content: center; gap: 14px; padding: 8px 0 2px;
+    font-size: 10px; color: var(--sub); position: relative; z-index: 1;
+  }
+
+  /* ===== 姨妈开始按钮 ===== */
+  .quick {
+    margin: 10px 18px 0; display: block; width: calc(100% - 36px);
+    padding: 13px; border: none; border-radius: 20px; font-size: 15px; font-weight: 700;
+    background: linear-gradient(135deg, var(--btn1), var(--btn2)); color: var(--btntext);
+    box-shadow: 0 4px 12px var(--sh4); cursor: pointer;
+    position: relative; z-index: 1;
+  }
+  .quick:active { transform: scale(.97); }
+
+  /* ===== 统计卡片 ===== */
+  .stats { display: flex; gap: 10px; padding: 14px 16px 6px; position: relative; z-index: 1; }
+  .stat {
+    flex: 1; background: #fff; border-radius: 18px; padding: 12px 6px;
+    text-align: center; box-shadow: 0 3px 10px var(--sh2);
+    border: 1px solid var(--soft);
+  }
+  .stat .v { font-size: 17px; font-weight: 800; color: var(--statv); }
+  .stat .k { font-size: 10px; color: var(--sub); margin-top: 3px; }
+
+  .note-tip {
+    text-align: center; font-size: 10px; color: var(--note); padding: 10px 20px 24px;
+    position: relative; z-index: 1;
+  }
+
+  .bg-reset { font-size: 10px; color: var(--note); text-decoration: underline; cursor: pointer; }
+
+  /* 装扮面板 */
+  .theme-row { display: flex; gap: 10px; }
+  .theme-card {
+    flex: 1; padding: 12px 4px; border-radius: 16px; border: 2px solid var(--chipbg);
+    background: #fff; font-size: 13px; font-weight: 700; color: var(--main);
+    display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer;
+  }
+  .theme-card.on { border-color: var(--accent); background: var(--soft); }
+  .t-dot { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 2px 5px rgba(0,0,0,.12); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+  /* ===== 月份选择页 ===== */
+  .mp-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 18px 10px;
+  }
+  .mp-header .back {
+    font-size: 14px; color: var(--acct); cursor: pointer;
+    background: var(--soft); padding: 6px 14px; border-radius: 14px; font-weight: 700;
+  }
+  .mp-header .t { font-size: 17px; font-weight: 800; color: var(--main); }
+  .mp-year {
+    display: flex; justify-content: center; align-items: center; gap: 22px; padding: 14px 0 18px;
+  }
+  .mp-year button {
+    width: 36px; height: 36px; border-radius: 50%; border: none;
+    background: var(--soft2); color: var(--acct); font-size: 18px; cursor: pointer;
+  }
+  .mp-year span { font-size: 19px; font-weight: 800; color: var(--mid); }
+  .mp-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0 20px 30px;
+  }
+  .mp-cell {
+    aspect-ratio: 1.3; background: #fff; border-radius: 18px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; color: var(--mid);
+    border: 1.5px solid var(--chipbg); box-shadow: 0 3px 10px var(--sh3);
+    position: relative;
+  }
+  .mp-cell:active { transform: scale(.96); }
+  .mp-cell.current { background: linear-gradient(135deg, var(--accent), var(--btn2)); color: var(--main); border-color: transparent; }
+  .mp-cell .mini { font-size: 10px; margin-top: 2px; }
+
+  /* ===== 底部弹层 ===== */
+  .mask { display: none; position: fixed; inset: 0; background: rgba(107,84,54,.3); z-index: 10; }
+  .mask.show { display: block; }
+  .sheet {
+    position: fixed; left: 50%; bottom: 0; transform: translateX(-50%);
+    width: 100%; max-width: 430px; background: #fff;
+    border-radius: 24px 24px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+    z-index: 11; display: none;
+  }
+  .sheet.show { display: block; }
+  .sheet .s-title { font-size: 15px; font-weight: 800; color: var(--main); text-align: center; }
+  .period-toggle {
+    display: block; width: 100%; margin: 14px 0; padding: 12px;
+    border-radius: 16px; border: 1.5px solid var(--togbd); background: var(--togbg);
+    font-size: 14px; font-weight: 700; color: var(--togtext); cursor: pointer;
+  }
+  .period-toggle.on { background: linear-gradient(135deg, var(--btn1), var(--btn2)); color: var(--btntext); border-color: transparent; }
+  .s-label { font-size: 12px; color: var(--sub); margin: 10px 0 8px; font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 7px 13px; border-radius: 14px; border: 1.5px solid var(--chipbg);
+    background: #fff; font-size: 12px; color: var(--chiptext); cursor: pointer;
+  }
+  .chip.on { background: var(--chipbg); border-color: var(--accent); color: var(--main); font-weight: 700; }
+  .moods { display: flex; gap: 10px; }
+  .moods button {
+    width: 42px; height: 42px; border-radius: 50%; border: 2px solid transparent;
+    background: var(--togbg); font-size: 21px; cursor: pointer;
+  }
+  .moods button.on { border-color: var(--accent); background: var(--chipbg); }
+  .sheet textarea {
+    width: 100%; border: 1.5px solid var(--chipbg); border-radius: 14px; padding: 10px;
+    font-size: 13px; color: var(--main); background: var(--phone); outline: none;
+    font-family: inherit; resize: none; height: 60px;
+  }
+  .s-actions { display: flex; gap: 10px; margin-top: 14px; }
+  .s-actions button { flex: 1; padding: 12px; border-radius: 16px; border: none; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .s-save { background: linear-gradient(135deg, var(--btn1), var(--btn2)); color: var(--btntext); }
+  .s-cancel { background: var(--soft); color: var(--acct); }
+</style>
+</head>
+<body>
+<span class="float" style="top:60px;left:8%;">⭐</span>
+<span class="float" style="top:110px;right:8%;animation-delay:1s;">✨</span>
+<span class="float" style="bottom:80px;left:6%;animation-delay:2s;">🌟</span>
+
+<div class="phone">
+
+  <!-- ===== 页面一：日历 ===== -->
+  <div class="view active" id="view-calendar">
+    <div class="top">
+      <div class="star-man">
+        <div class="star-body">
+          <span class="star-eye l"></span><span class="star-eye r"></span>
+          <span class="star-cheek l"></span><span class="star-cheek r"></span>
+          <span class="star-mouth"></span>
+        </div>
+        <span class="star-leg l"></span><span class="star-leg r"></span>
+      </div>
+      <div class="title-wrap">
+        <div class="title-line">
+          <h1 id="appTitle" onclick="editTitle()"></h1>
+          <input id="titleInput" maxlength="12" placeholder="起个名字喵">
+          <span class="edit-ic" onclick="editTitle()">✏️</span>
+          <span class="edit-ic" onclick="openDress()" title="装扮">🖼️</span>
+        </div>
+        <p>点标题改名 · 点 🖼️ 换主题和壁纸 · 数据只存在你自己的浏览器里</p>
+      </div>
+    </div>
+
+    <div class="month-nav">
+      <button class="arrow" onclick="changeMonth(-1)">‹</button>
+      <div class="label" id="monthLabel" onclick="openMonthPicker()"></div>
+      <button class="arrow" onclick="changeMonth(1)">›</button>
+    </div>
+
+    <div class="calendar">
+      <div class="weekdays">
+        <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+      </div>
+      <div class="days" id="days"></div>
+    </div>
+
+    <div class="legend">
+      <span>🩸 经期</span><span>圈圈 = 今天</span>
+    </div>
+
+    <button class="quick" id="quickBtn" onclick="quickMark()">🩸 姨妈开始（记今天）</button>
+
+    <div class="stats">
+      <div class="stat"><div class="v" id="statCycle">28</div><div class="k">平均周期(天)</div></div>
+      <div class="stat"><div class="v" id="statDuration">5</div><div class="k">平均经期(天)</div></div>
+      <div class="stat"><div class="v" id="statNext">--</div><div class="k">下次预计</div></div>
+    </div>
+
+    <div class="note-tip">✨ 小喵守护你的小日子 · 预测仅供参考，不舒服要及时看医生哦 💛</div>
+  </div>
+
+  <!-- ===== 页面二：选择月份 ===== -->
+  <div class="view" id="view-months">
+    <div class="mp-header">
+      <span class="back" onclick="showView('view-calendar')">‹ 返回</span>
+      <span class="t">选择月份 🌟</span>
+      <span style="width:58px;"></span>
+    </div>
+    <div class="mp-year">
+      <button onclick="changeYear(-1)">‹</button>
+      <span id="yearLabel"></span>
+      <button onclick="changeYear(1)">›</button>
+    </div>
+    <div class="mp-grid" id="monthGrid"></div>
+  </div>
+
+</div>
+
+<input type="file" id="bgInput" accept="image/*" style="display:none">
+
+<!-- 底部弹层 -->
+<div class="mask" id="mask" onclick="closeAll()"></div>
+<div class="sheet" id="sheet">
+  <div class="s-title" id="sheetTitle">1月1日</div>
+  <button class="period-toggle" id="periodToggle" onclick="togglePeriod()">🩸 标记为经期日</button>
+  <div class="s-label">今天有这些症状吗？</div>
+  <div class="chips" id="chips"></div>
+  <div class="s-label">心情怎么样？</div>
+  <div class="moods" id="moods"></div>
+  <div class="s-label">备注</div>
+  <textarea id="noteInput" placeholder="想记点什么都可以喵…"></textarea>
+  <div class="s-actions">
+    <button class="s-cancel" onclick="closeSheet()">取消</button>
+    <button class="s-save" onclick="saveSheet()">保存 ⭐</button>
+  </div>
+</div>
+
+<!-- 装扮面板 -->
+<div class="sheet" id="dressSheet">
+  <div class="s-title">装扮我的小日历 🎀</div>
+  <div class="s-label">主题颜色（随时换，记录不会丢）</div>
+  <div class="theme-row">
+    <div class="theme-card" data-t="honey" onclick="setTheme('honey')"><span class="t-dot" style="background:#ffd93d"></span>奶黄⭐</div>
+    <div class="theme-card" data-t="blue" onclick="setTheme('blue')"><span class="t-dot" style="background:#8fc1f0"></span>淡蓝💧</div>
+    <div class="theme-card" data-t="pink" onclick="setTheme('pink')"><span class="t-dot" style="background:#ff9db8"></span>奶粉🌸</div>
+  </div>
+  <div class="s-label">壁纸清晰度（往左拉，壁纸更清楚）</div>
+  <input type="range" id="bgOpacity" min="20" max="95" step="1">
+  <div class="s-actions">
+    <button class="s-save" onclick="pickBg()">换壁纸 🖼️</button>
+    <button class="s-cancel" onclick="resetBg()">恢复默认背景</button>
+  </div>
+  <div class="s-actions">
+    <button class="s-cancel" onclick="closeAll()">完成 💛</button>
+  </div>
+</div>
+
+<script>
+/**
+ * 数据说明：
+ * - 所有记录存在浏览器 localStorage，只在这台设备的这个浏览器里
+ * - 清缓存会丢，换设备不会同步；以后想多设备同步需要加后端账号系统
+ */
+const STORE_KEY = "strawberry-period-v1";
+const TITLE_KEY = "strawberry-title";
+const SYMPTOMS = ["痛经", "腰酸", "乏力", "长痘", "情绪波动", "胸胀", "食欲好", "头痛"];
+const MOODS = ["😊", "😐", "😢", "😡", "🥰"];
+
+let data = load();
+let viewDate = new Date();
+let pickerYear = viewDate.getFullYear();
+let sheetDate = null;
+let sheetTemp = {};
+
+function load() { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch(e) { return {}; } }
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
+
+function keyOf(y, m, d) { return y + "-" + String(m+1).padStart(2,"0") + "-" + String(d).padStart(2,"0"); }
+function parseKey(k) { const p = k.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+function todayKey() { const t = new Date(); return keyOf(t.getFullYear(), t.getMonth(), t.getDate()); }
+
+/* ---------- 可修改标题 ---------- */
+let appTitle = localStorage.getItem(TITLE_KEY) || "喵的经期日历";
+function renderTitle() {
+  document.getElementById("appTitle").textContent = appTitle;
+  document.title = appTitle;
+}
+function editTitle() {
+  const h1 = document.getElementById("appTitle");
+  const input = document.getElementById("titleInput");
+  h1.style.display = "none";
+  input.style.display = "block";
+  input.value = appTitle;
+  input.focus();
+  input.select();
+}
+function finishTitle() {
+  const h1 = document.getElementById("appTitle");
+  const input = document.getElementById("titleInput");
+  const v = input.value.trim();
+  if (v) { appTitle = v; localStorage.setItem(TITLE_KEY, v); }
+  input.style.display = "none";
+  h1.style.display = "block";
+  renderTitle();
+}
+
+/* ---------- 页面切换 ---------- */
+function showView(id) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+/* ---------- 月份选择页 ---------- */
+function openMonthPicker() {
+  pickerYear = viewDate.getFullYear();
+  renderMonthPicker();
+  showView("view-months");
+}
+function changeYear(n) { pickerYear += n; renderMonthPicker(); }
+function renderMonthPicker() {
+  document.getElementById("yearLabel").textContent = pickerYear + "年";
+  const grid = document.getElementById("monthGrid");
+  grid.innerHTML = "";
+  for (let m = 0; m < 12; m++) {
+    const cell = document.createElement("div");
+    cell.className = "mp-cell";
+    if (pickerYear === viewDate.getFullYear() && m === viewDate.getMonth()) {
+      cell.classList.add("current");
+    }
+    // 这个月有没有经期记录？
+    let hasPeriod = false;
+    const total = new Date(pickerYear, m+1, 0).getDate();
+    for (let d = 1; d <= total; d++) {
+      const rec = data[keyOf(pickerYear, m, d)];
+      if (rec && rec.period) { hasPeriod = true; break; }
+    }
+    cell.innerHTML = (m+1) + "月" + (hasPeriod ? '<div class="mini">🩸</div>' : "");
+    cell.onclick = () => {
+      viewDate = new Date(pickerYear, m, 1);
+      render();
+      showView("view-calendar");
+    };
+    grid.appendChild(cell);
+  }
+}
+
+/* ---------- 统计与预测 ---------- */
+function getPeriods() {
+  let days = Object.keys(data).filter(k => data[k].period);
+  days = [...new Set(days)].sort();
+  const periods = [];
+  let cur = null;
+  days.forEach(k => {
+    const d = parseKey(k);
+    // 间隔不超过 6 天视为同一次经期（中间日子自动连上）
+    if (cur && (d - cur.end) / 86400000 <= 6) { cur.end = d; }
+    else { cur = { start: d, end: d, days: 1 }; periods.push(cur); }
+  });
+  periods.forEach(p => p.days = Math.round((p.end - p.start) / 86400000) + 1);
+  return periods;
+}
+
+function getStats() {
+  const periods = getPeriods();
+  let avgCycle = 28, avgDuration = 5;
+  if (periods.length >= 2) {
+    const gaps = [];
+    for (let i = 1; i < periods.length; i++) {
+      gaps.push((periods[i].start - periods[i-1].start) / 86400000);
+    }
+    avgCycle = Math.round(gaps.reduce((a,b)=>a+b,0) / gaps.length);
+    avgDuration = Math.round(periods.reduce((a,p)=>a+p.days,0) / periods.length);
+  }
+  let nextStart = null;
+  if (periods.length >= 1) {
+    nextStart = new Date(periods[periods.length-1].start);
+    nextStart.setDate(nextStart.getDate() + avgCycle);
+  }
+  return { avgCycle, avgDuration, nextStart };
+}
+
+function isPredicted(dateObj) {
+  const s = getStats();
+  if (!s.nextStart) return false;
+  const end = new Date(s.nextStart);
+  end.setDate(end.getDate() + s.avgDuration - 1);
+  const d0 = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+  return d0 >= s.nextStart && d0 <= end;
+}
+
+/* ---------- 日历渲染 ---------- */
+function render() {
+  const y = viewDate.getFullYear(), m = viewDate.getMonth();
+  document.getElementById("monthLabel").textContent = y + "年" + (m+1) + "月 ⭐";
+
+  const first = new Date(y, m, 1);
+  const offset = (first.getDay() + 6) % 7;
+  const total = new Date(y, m+1, 0).getDate();
+  const tk = todayKey();
+
+  const daysEl = document.getElementById("days");
+  daysEl.innerHTML = "";
+
+  for (let i = 0; i < offset; i++) {
+    const e = document.createElement("div");
+    e.className = "day empty";
+    daysEl.appendChild(e);
+  }
+  for (let d = 1; d <= total; d++) {
+    const key = keyOf(y, m, d);
+    const cell = document.createElement("div");
+    cell.className = "day";
+    const isP = isPeriodDay(new Date(y, m, d));
+    if (isP) cell.classList.add("period");
+    if (key === tk) cell.classList.add("today");
+    cell.innerHTML = '<span class="num">' + d + "</span>" +
+      (isP ? '<span class="dot">🩸</span>' : "");
+    cell.onclick = () => openSheet(key);
+    daysEl.appendChild(cell);
+  }
+
+  const s = getStats();
+  document.getElementById("statCycle").textContent = s.avgCycle;
+  document.getElementById("statDuration").textContent = s.avgDuration;
+  document.getElementById("statNext").textContent =
+    s.nextStart ? (s.nextStart.getMonth()+1) + "/" + s.nextStart.getDate() : "--";
+
+  // 按钮状态
+  const qb = document.getElementById("quickBtn");
+  if (data[tk] && data[tk].period) {
+    qb.textContent = "🩸 今天是经期（点我取消）";
+  } else {
+    qb.textContent = "🩸 姨妈开始（记今天）";
+  }
+}
+
+function changeMonth(n) {
+  viewDate.setMonth(viewDate.getMonth() + n);
+  render();
+}
+
+/* ---------- 姨妈开始（记今天）---------- */
+function quickMark() {
+  const tk = todayKey();
+  data[tk] = data[tk] || {};
+  data[tk].period = !data[tk].period;
+  save(); render();
+}
+
+/* 判断某天是否经期：落在任意经期段内就算（间隔6天内的日子自动连成一段） */
+function isPeriodDay(dateObj) {
+  const d0 = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+  const periods = getPeriods();
+  for (const p of periods) {
+    if (d0 >= p.start && d0 <= p.end) return true;
+  }
+  return false;
+}
+
+/* ---------- 底部弹层 ---------- */
+const mask = document.getElementById("mask");
+const sheet = document.getElementById("sheet");
+
+function openSheet(key) {
+  sheetDate = key;
+  const rec = data[key] || {};
+  sheetTemp = {
+    period: !!rec.period,
+    symptoms: rec.symptoms ? [...rec.symptoms] : [],
+    mood: rec.mood || "",
+    note: rec.note || ""
+  };
+  const d = parseKey(key);
+  document.getElementById("sheetTitle").textContent =
+    (d.getMonth()+1) + "月" + d.getDate() + "日 ⭐";
+  document.getElementById("noteInput").value = sheetTemp.note;
+  renderSheetControls();
+  mask.classList.add("show");
+  sheet.classList.add("show");
+}
+
+function renderSheetControls() {
+  const pt = document.getElementById("periodToggle");
+  pt.classList.toggle("on", sheetTemp.period);
+  pt.textContent = sheetTemp.period ? "🩸 已标记为经期日（点我取消）" : "🩸 标记为经期日";
+
+  const chipsEl = document.getElementById("chips");
+  chipsEl.innerHTML = "";
+  SYMPTOMS.forEach(s => {
+    const c = document.createElement("button");
+    c.className = "chip" + (sheetTemp.symptoms.includes(s) ? " on" : "");
+    c.textContent = s;
+    c.onclick = () => {
+      const i = sheetTemp.symptoms.indexOf(s);
+      if (i >= 0) sheetTemp.symptoms.splice(i,1); else sheetTemp.symptoms.push(s);
+      renderSheetControls();
+    };
+    chipsEl.appendChild(c);
+  });
+
+  const moodsEl = document.getElementById("moods");
+  moodsEl.innerHTML = "";
+  MOODS.forEach(mo => {
+    const b = document.createElement("button");
+    b.textContent = mo;
+    if (sheetTemp.mood === mo) b.classList.add("on");
+    b.onclick = () => { sheetTemp.mood = sheetTemp.mood === mo ? "" : mo; renderSheetControls(); };
+    moodsEl.appendChild(b);
+  });
+}
+
+function togglePeriod() {
+  sheetTemp.period = !sheetTemp.period;
+  renderSheetControls();
+}
+
+function saveSheet() {
+  sheetTemp.note = document.getElementById("noteInput").value.trim();
+  const hasContent = sheetTemp.period || sheetTemp.symptoms.length || sheetTemp.mood || sheetTemp.note;
+  if (hasContent) data[sheetDate] = { ...sheetTemp };
+  else delete data[sheetDate];
+  save(); closeSheet(); render();
+}
+
+function closeSheet() {
+  mask.classList.remove("show");
+  sheet.classList.remove("show");
+}
+
+/* ---------- 主题 & 装扮面板 ---------- */
+const BG_KEY = "strawberry-bg";
+const BG_OP_KEY = "strawberry-bg-opacity";
+const THEME_KEY = "strawberry-theme";
+let theme = localStorage.getItem(THEME_KEY) || "honey";
+const dressSheet = document.getElementById("dressSheet");
+
+function initTheme() { document.body.dataset.theme = theme; }
+
+function setTheme(t) {
+  theme = t;
+  localStorage.setItem(THEME_KEY, t);
+  document.body.dataset.theme = t;
+  markThemeCards();
+}
+function markThemeCards() {
+  document.querySelectorAll(".theme-card").forEach(c => {
+    c.classList.toggle("on", c.dataset.t === theme);
+  });
+}
+
+function openDress() {
+  markThemeCards();
+  document.getElementById("bgOpacity").value = localStorage.getItem(BG_OP_KEY) || "60";
+  mask.classList.add("show");
+  dressSheet.classList.add("show");
+}
+function closeDress() { dressSheet.classList.remove("show"); mask.classList.remove("show"); }
+function closeAll() { closeSheet(); closeDress(); }
+
+document.getElementById("bgOpacity").addEventListener("input", function() {
+  localStorage.setItem(BG_OP_KEY, this.value);
+  applyBg();
+});
+
+/* ---------- 自定义背景 ---------- */
+function pickBg() { document.getElementById("bgInput").click(); }
+
+document.getElementById("bgInput").addEventListener("change", function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      // 压缩到最长边 1200px，避免 localStorage 撑爆
+      const max = 1200;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(img.width * scale);
+      cv.height = Math.round(img.height * scale);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      const url = cv.toDataURL("image/jpeg", 0.82);
+      try {
+        localStorage.setItem(BG_KEY, url);
+        applyBg();
+      } catch(err) {
+        alert("图片有点大，存不下喵…换一张小一点的试试 🥺");
+      }
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = "";
+});
+
+function applyBg() {
+  const url = localStorage.getItem(BG_KEY);
+  const op = parseInt(localStorage.getItem(BG_OP_KEY) || "60", 10);
+  const phone = document.querySelector(".phone");
+  if (url) {
+    document.body.style.background = "url(" + url + ") center/cover no-repeat fixed";
+    phone.style.background = "rgba(255,255,255," + (op / 100) + ")";  // 白色遮罩，数值越低壁纸越清楚
+  } else {
+    document.body.style.background = "";
+    phone.style.background = "";
+  }
+}
+
+function resetBg() {
+  localStorage.removeItem(BG_KEY);
+  applyBg();
+}
+
+/* ---------- 初始化 ---------- */
+initTheme();
+applyBg();
+renderTitle();
+document.getElementById("titleInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") finishTitle();
+});
+document.getElementById("titleInput").addEventListener("blur", finishTitle);
+render();
+</script>
+</body>
+</html>
